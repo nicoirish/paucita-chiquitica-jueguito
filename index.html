@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para Paula 💕</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: #0d0510;
+  font-family: Georgia, serif;
+  color: #fff;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  user-select: none;
+}
+
+.stars {
+  position: fixed; top:0; left:0;
+  width:100%; height:100%;
+  z-index: 0; pointer-events:none;
+}
+.star {
+  position:absolute;
+  background: rgba(255,200,220,0.9);
+  border-radius:50%;
+  animation: twinkle var(--d) infinite ease-in-out var(--delay);
+}
+@keyframes twinkle {
+  0%,100%{opacity:.15;transform:scale(.7);}
+  50%{opacity:1;transform:scale(1.3);}
+}
+
+.screen {
+  position:fixed; top:0; left:0;
+  width:100%; height:100%;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  z-index: 10;
+  transition: opacity .6s;
+}
+.screen.hidden { opacity:0; pointer-events:none; }
+
+#s-intro { text-align:center; padding:2rem; }
+#s-intro h1 {
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+  color: #f9c0d8;
+  font-style:italic;
+  margin-bottom:.6rem;
+  text-shadow: 0 0 30px rgba(255,150,200,.4);
+}
+#s-intro p {
+  color: #d890b0;
+  font-size:1rem;
+  margin-bottom:2.5rem;
+  line-height:1.7;
+}
+.btn-start {
+  background: none;
+  border: 1.5px solid #e890b8;
+  color: #f9c0d8;
+  border-radius: 30px;
+  padding: 12px 40px;
+  font-family: Georgia, serif;
+  font-size: 1rem;
+  font-style:italic;
+  cursor:pointer;
+  transition: background .2s, transform .2s;
+  box-shadow: 0 0 20px rgba(220,100,160,.2);
+}
+.btn-start:hover { background: rgba(255,150,200,.1); transform:scale(1.05); }
+
+#s-game { padding:0; }
+
+#game-canvas {
+  position:absolute; top:0; left:0;
+  width:100%; height:100%;
+  cursor: none;
+  z-index:11;
+}
+
+#hud {
+  position:fixed;
+  top:1.2rem; left:50%;
+  transform: translateX(-50%);
+  z-index:20;
+  display:flex;
+  gap:2rem;
+  align-items:center;
+  background: rgba(20,5,15,.6);
+  border: 1px solid rgba(255,150,200,.2);
+  border-radius:30px;
+  padding:.5rem 1.8rem;
+  font-size:.9rem;
+  color:#f0b0cc;
+  backdrop-filter: blur(6px);
+}
+#hud span { font-size:1rem; }
+
+#msg-recoge {
+  position:fixed;
+  bottom:2rem; left:50%;
+  transform:translateX(-50%);
+  color: rgba(240,180,210,.7);
+  font-style:italic;
+  font-size:.9rem;
+  z-index:20;
+  pointer-events:none;
+  animation: pulse2 2s infinite;
+  white-space: nowrap;
+}
+@keyframes pulse2 {
+  0%,100%{opacity:.5;} 50%{opacity:1;}
+}
+
+#s-carta {
+  padding:1.5rem;
+  overflow-y: auto;
+}
+.carta-box {
+  background: rgba(255,245,250,.97);
+  color: #3a1020;
+  border-radius:22px;
+  padding:2.5rem 2rem 2rem;
+  max-width:420px;
+  width:100%;
+  border:1.5px solid #f0b0c8;
+  box-shadow: 0 0 80px rgba(220,80,140,.35);
+  animation: aparecer .9s ease;
+  text-align:center;
+}
+@keyframes aparecer {
+  from{opacity:0;transform:translateY(50px) scale(.94);}
+  to  {opacity:1;transform:translateY(0) scale(1);}
+}
+.carta-box h1 {
+  color:#c03058;
+  font-size:1.9rem;
+  font-style:italic;
+  margin-bottom:.3rem;
+}
+.carta-box .sub {
+  color:#d06080;
+  font-size:.82rem;
+  letter-spacing:.08em;
+  margin-bottom:1.6rem;
+}
+.carta-box p {
+  font-size:1rem;
+  line-height:2;
+  text-align:left;
+  color:#4a1828;
+  margin-bottom:1.2rem;
+}
+.carta-box p strong { color:#c03058; }
+.carta-box .score-line {
+  font-size:.9rem;
+  color:#d06080;
+  margin-bottom:1rem;
+  font-style:italic;
+}
+.corazones {
+  font-size:1.5rem;
+  letter-spacing:.25em;
+  margin:1rem 0 1.5rem;
+  animation:latido 1.5s infinite;
+}
+@keyframes latido {
+  0%,100%{transform:scale(1);}
+  50%{transform:scale(1.12);}
+}
+.btn-replay {
+  background:none;
+  border:1.5px solid #e8a0c0;
+  color:#c03058;
+  border-radius:24px;
+  padding:9px 28px;
+  font-family:Georgia,serif;
+  font-size:.9rem;
+  font-style:italic;
+  cursor:pointer;
+  transition:background .2s;
+}
+.btn-replay:hover{background:#fde8f0;}
+
+.fheart{
+  position:fixed;pointer-events:none;z-index:99;
+  animation:subir 3.5s ease-in forwards;
+}
+@keyframes subir{
+  0%{opacity:0;transform:translateY(0) scale(.5);}
+  15%{opacity:1;}
+  85%{opacity:.8;}
+  100%{opacity:0;transform:translateY(-85vh) scale(1.3);}
+}
+
+/* ── Botón música ── */
+#btn-musica {
+  position:fixed;
+  bottom:1.2rem; right:1.2rem;
+  z-index:99;
+  background: rgba(20,5,15,.6);
+  border: 1px solid rgba(255,150,200,.3);
+  color: #f0b0cc;
+  border-radius: 50%;
+  width: 44px; height: 44px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: background .2s, transform .2s;
+  display: flex; align-items: center; justify-content: center;
+}
+#btn-musica:hover {
+  background: rgba(255,150,200,.15);
+  transform: scale(1.1);
+}
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<audio id="musica" src="Contigo.mp3" loop></audio>
+<button id="btn-musica" onclick="toggleMusica()">🎵</button>
+
+<!-- PANTALLA 1: INTRO -->
+<div class="screen" id="s-intro">
+  <h1>Hola, Mi niña Paucita c: 🌸</h1>
+  <p>
+    Tu Niquito intensito te preparó algo lindito &lt;3.<br>
+    Recoge todos los corazones<br>y descubre el mesajito c: .
+  </p>
+  <button class="btn-start" onclick="iniciarJuego()">Empecemos ✨</button>
+</div>
+
+<!-- PANTALLA 2: JUEGO -->
+<div class="screen hidden" id="s-game">
+  <div id="hud">
+    <span>🩷 <b id="score">0</b></span>
+    <span>|</span>
+    <span>⏱ <b id="timer">30</b>s</span>
+  </div>
+  <canvas id="game-canvas"></canvas>
+  <p id="msg-recoge">mueve el cursor (o toca) para recoger corazones</p>
+</div>
+
+<!-- PANTALLA 3: CARTA -->
+<div class="screen hidden" id="s-carta">
+  <div class="carta-box">
+    <h1>Para mi Pau</h1>
+    <p class="sub">— con todo mi amor —</p>
+    <p class="score-line" id="score-final"></p>
+    <p>
+      Mi niña hermosa, hay días en que quiero gritarle al mundo cuanto te adoro.<br><br>
+      No porque sea una fecha especial, sino porque tú eres mi razón
+      de ser, eres mi vida entera, eres mi motivación para esforzarme, para mejorar
+      a diario, tu eres ese algo que le da alegría a mi vida. Gracias por siempre querer
+      lo mejor para mí, yo toda la vida voy a estar agradecido contigo porque tu lograste
+      sacar una versión mía que nunca llegue a imaginarme, tu me enamoraste desde que te conocí.
+      Eres el amor de mi vida y mi futuro soñado, Mi Princesita Preciosa 💗.<br><br>
+      Eres lo que me genera paz y alegría. <strong>Eres todo para mí :) </strong>.
+    </p>
+    <div class="corazones">🩷 💕 🌸 💕 🩷</div>
+    <button class="btn-replay" onclick="resetJuego()">volver a jugar 🌷</button>
+  </div>
+</div>
+
+<script>
+/* ── Estrellas ── */
+const starsDiv = document.getElementById('stars');
+for(let i=0;i<130;i++){
+  const s=document.createElement('div');
+  s.className='star';
+  const sz=Math.random()*2.2+.4;
+  s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${(Math.random()*3+2).toFixed(1)}s;--delay:-${(Math.random()*4).toFixed(1)}s`;
+  starsDiv.appendChild(s);
+}
+
+/* ── Pantallas ── */
+function show(id){ document.getElementById(id).classList.remove('hidden'); }
+function hide(id){ document.getElementById(id).classList.add('hidden'); }
+
+/* ── Música ── */
+function toggleMusica(){
+  const a = document.getElementById('musica');
+  const btn = document.getElementById('btn-musica');
+  if(a.paused){ a.play(); btn.textContent='🎵'; }
+  else { a.pause(); btn.textContent='🔇'; }
+}
+
+/* ── Corazones flotantes ── */
+function lanzar(n){
+  const em=['🩷','💕','🌸','💗','✨','🌷','💖'];
+  for(let i=0;i<n;i++){
+    setTimeout(()=>{
+      const h=document.createElement('div');
+      h.className='fheart';
+      h.textContent=em[Math.floor(Math.random()*em.length)];
+      h.style.left=(5+Math.random()*90)+'%';
+      h.style.bottom=(5+Math.random()*30)+'%';
+      h.style.fontSize=(.9+Math.random()*.8)+'rem';
+      h.style.animationDuration=(2.5+Math.random()*2)+'s';
+      document.body.appendChild(h);
+      setTimeout(()=>h.remove(),5000);
+    },i*60);
+  }
+}
+
+/* ════════════════════════════════
+   JUEGO
+════════════════════════════════ */
+const canvas = document.getElementById('game-canvas');
+const ctx    = canvas.getContext('2d');
+
+let W, H, raf;
+let score=0, timeLeft=30, running=false;
+let hearts=[], particles=[];
+let cursor={x:-100,y:-100};
+let lastSpawn=0, spawnInterval=900;
+let lastTime=0;
+
+const EMOJIS=['🩷','💕','💗','💖','🌸'];
+
+function resize(){
+  W=canvas.width =window.innerWidth;
+  H=canvas.height=window.innerHeight;
+}
+window.addEventListener('resize',resize);
+resize();
+
+/* Cursor mouse */
+canvas.addEventListener('mousemove',e=>{
+  cursor.x=e.clientX; cursor.y=e.clientY;
+});
+/* Touch */
+canvas.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  cursor.x=e.touches[0].clientX;
+  cursor.y=e.touches[0].clientY;
+},{passive:false});
+canvas.addEventListener('touchstart',e=>{
+  cursor.x=e.touches[0].clientX;
+  cursor.y=e.touches[0].clientY;
+});
+
+function spawnHeart(){
+  const r = 22+Math.random()*14;
+  hearts.push({
+    x: r + Math.random()*(W-r*2),
+    y: -r*2,
+    r,
+    vy: 1.2+Math.random()*2.2,
+    vx: (Math.random()-.5)*.8,
+    emoji: EMOJIS[Math.floor(Math.random()*EMOJIS.length)],
+    alpha:1,
+    collected:false
+  });
+}
+
+function spawnParticles(x,y,emoji){
+  for(let i=0;i<8;i++){
+    const ang=Math.random()*Math.PI*2;
+    const spd=2+Math.random()*3;
+    particles.push({
+      x,y,
+      vx:Math.cos(ang)*spd,
+      vy:Math.sin(ang)*spd,
+      life:1,
+      emoji,
+      size:14+Math.random()*10
+    });
+  }
+}
+
+function update(ts){
+  const dt=Math.min((ts-lastTime)/16.67,3);
+  lastTime=ts;
+
+  if(ts-lastSpawn>spawnInterval){
+    spawnHeart();
+    lastSpawn=ts;
+    spawnInterval=Math.max(400,spawnInterval-8);
+  }
+
+  hearts.forEach(h=>{
+    h.y+=h.vy*dt;
+    h.x+=h.vx*dt;
+    const dx=h.x-cursor.x, dy=h.y-cursor.y;
+    if(!h.collected && Math.sqrt(dx*dx+dy*dy)<h.r+28){
+      h.collected=true;
+      score++;
+      document.getElementById('score').textContent=score;
+      spawnParticles(h.x,h.y,h.emoji);
+      lanzar(2);
+    }
+  });
+  hearts=hearts.filter(h=>!h.collected && h.y<H+60);
+
+  particles.forEach(p=>{
+    p.x+=p.vx*dt; p.y+=p.vy*dt;
+    p.vy+=.12*dt;
+    p.life-=.03*dt;
+  });
+  particles=particles.filter(p=>p.life>0);
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+
+  hearts.forEach(h=>{
+    ctx.globalAlpha=h.alpha;
+    ctx.font=`${h.r*1.8}px serif`;
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillText(h.emoji,h.x,h.y);
+  });
+
+  particles.forEach(p=>{
+    ctx.globalAlpha=p.life*.9;
+    ctx.font=`${p.size}px serif`;
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillText(p.emoji,p.x,p.y);
+  });
+
+  ctx.globalAlpha=1;
+  ctx.font='28px serif';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText('🌸',cursor.x,cursor.y);
+}
+
+function loop(ts){
+  if(!running) return;
+  update(ts);
+  draw();
+  raf=requestAnimationFrame(loop);
+}
+
+let timerInterval;
+function startTimer(){
+  timerInterval=setInterval(()=>{
+    timeLeft--;
+    document.getElementById('timer').textContent=timeLeft;
+    if(timeLeft<=0){
+      clearInterval(timerInterval);
+      terminarJuego();
+    }
+  },1000);
+}
+
+function iniciarJuego(){
+  score=0; timeLeft=30; running=true;
+  hearts=[]; particles=[];
+  spawnInterval=900; lastSpawn=0; lastTime=0;
+  document.getElementById('score').textContent='0';
+  document.getElementById('timer').textContent='30';
+  hide('s-intro');
+  show('s-game');
+  lastTime=performance.now();
+  raf=requestAnimationFrame(loop);
+  startTimer();
+  /* arrancar música al iniciar */
+  document.getElementById('musica').play().catch(()=>{});
+}
+
+function terminarJuego(){
+  running=false;
+  cancelAnimationFrame(raf);
+  ctx.clearRect(0,0,W,H);
+  lanzar(35);
+
+  const msgs=[
+    score>=40 ? `¡Recogiste ${score} corazones! Eso es muchis pero menos de lo mucho que te adoro c:`
+    : score>=20 ? `Recogiste ${score} corazones 🩷 Cada uno es un "te amo" que conservo para ti.`
+    : `Con ${score} corazones ya me sobra y me basta para quererte, consentirte, respetarte, cuidarte y valorarte para toda la vida 💕.`
+  ];
+  document.getElementById('score-final').textContent=msgs[0];
+
+  hide('s-game');
+  show('s-carta');
+}
+
+function resetJuego(){
+  hide('s-carta');
+  show('s-intro');
+}
+</script>
+</body>
+</html>
